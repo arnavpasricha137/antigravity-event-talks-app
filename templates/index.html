@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Explorer & X/Twitter Sharer</title>
+    <meta name="description" content="Explore, search, filter, and easily share Google Cloud BigQuery release notes on X/Twitter. Features live updates, search, tag filter, and custom tweet Composer.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Background Glow Elements -->
+    <div class="glow-bg">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation & Control Panel -->
+        <header class="main-header">
+            <div class="logo-area">
+                <div class="logo-icon-container">
+                    <i data-lucide="database" class="logo-icon"></i>
+                    <div class="logo-icon-glow"></div>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span class="sub-logo">Release Explorer</span>
+                </div>
+            </div>
+            
+            <div class="controls-area">
+                <div class="search-box">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, remote functions)..." aria-label="Search release notes">
+                </div>
+
+                <div class="filter-box">
+                    <i data-lucide="filter" class="filter-icon"></i>
+                    <select id="type-filter" aria-label="Filter by release type">
+                        <option value="all">All Types</option>
+                        <option value="Feature">Features</option>
+                        <option value="Announcement">Announcements</option>
+                        <option value="Change">Changes</option>
+                        <option value="Issue">Issues</option>
+                        <option value="Breaking">Breaking</option>
+                    </select>
+                </div>
+
+                <button id="refresh-btn" class="action-btn primary-gradient-btn" title="Refresh Release Notes">
+                    <i data-lucide="refresh-cw" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Left Side: Release Notes Feed -->
+            <section class="notes-section">
+                <div class="section-header">
+                    <h2>Release Feed</h2>
+                    <div class="feed-stats" id="feed-stats">Showing 0 updates</div>
+                </div>
+                
+                <!-- Loading State -->
+                <div class="loading-state" id="loading-state">
+                    <div class="spinner-container">
+                        <div class="spinner"></div>
+                    </div>
+                    <p>Fetching the latest release notes from Google Cloud...</p>
+                </div>
+
+                <!-- Error State -->
+                <div class="error-state hidden" id="error-state">
+                    <i data-lucide="alert-triangle" class="error-icon"></i>
+                    <h3>Failed to load release notes</h3>
+                    <p id="error-message">Something went wrong while fetching the feed.</p>
+                    <button id="retry-btn" class="action-btn secondary-btn">Try Again</button>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state hidden" id="empty-state">
+                    <i data-lucide="inbox" class="empty-icon"></i>
+                    <h3>No matching updates found</h3>
+                    <p>Try refining your search terms or filter selection.</p>
+                </div>
+
+                <!-- Feed Container -->
+                <div class="feed-container hidden" id="feed-container">
+                    <!-- Javascript will populate this with dates and cards -->
+                </div>
+            </section>
+
+            <!-- Right Side: Detail & Tweet Composer Panel -->
+            <aside class="composer-section" aria-label="Tweet Composer Panel">
+                <div class="sticky-panel">
+                    <div class="composer-card">
+                        <!-- Default Placeholder State -->
+                        <div class="composer-placeholder" id="composer-placeholder">
+                            <div class="placeholder-art">
+                                <i data-lucide="sparkles" class="sparkles-icon animate-pulse"></i>
+                                <div class="twitter-circle-anim">
+                                    <i data-lucide="twitter" class="twitter-logo-bg"></i>
+                                </div>
+                            </div>
+                            <h3>Tweet Composer</h3>
+                            <p>Select any update from the feed to draft, customize, and share it on X/Twitter instantly.</p>
+                        </div>
+
+                        <!-- Active Composer State -->
+                        <div class="composer-active hidden" id="composer-active">
+                            <div class="composer-header">
+                                <span class="composer-title-tag">
+                                    <i data-lucide="edit-3"></i> Draft Tweet
+                                </span>
+                                <button id="deselect-btn" class="close-btn" title="Clear selection">
+                                    <i data-lucide="x"></i>
+                                </button>
+                            </div>
+
+                            <div class="selected-details">
+                                <div class="detail-meta">
+                                    <span class="detail-date" id="selected-date">June 17, 2026</span>
+                                    <span class="badge" id="selected-badge">Feature</span>
+                                </div>
+                                <div class="detail-snippet" id="selected-snippet">
+                                    Clicking details here...
+                                </div>
+                            </div>
+
+                            <div class="composer-body">
+                                <label for="tweet-textarea" class="textarea-label">Customize your tweet:</label>
+                                <div class="textarea-wrapper">
+                                    <textarea id="tweet-textarea" rows="8" placeholder="What's happening?"></textarea>
+                                    <div class="textarea-focus-glow"></div>
+                                </div>
+                                
+                                <div class="composer-footer">
+                                    <div class="char-counter-container">
+                                        <div class="progress-ring-container">
+                                            <svg class="progress-ring" width="36" height="36">
+                                                <circle class="progress-ring__circle-bg" stroke="rgba(255, 255, 255, 0.05)" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                                <circle class="progress-ring__circle" id="char-progress-circle" stroke="#3b82f6" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                            </svg>
+                                            <span class="char-count-number" id="char-count-number">280</span>
+                                        </div>
+                                        <span class="char-status" id="char-status">characters remaining</span>
+                                    </div>
+                                    
+                                    <button id="tweet-btn" class="action-btn x-btn">
+                                        <i data-lucide="send"></i>
+                                        <span>Post to X / Twitter</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <footer class="app-footer">
+            <p>BigQuery Release Explorer &copy; 2026. Data fetched from the <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">Official Google Cloud Feed</a>.</p>
+        </footer>
+    </div>
+
+    <!-- Custom Script -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
